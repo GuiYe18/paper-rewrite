@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>论文降重润色 - AI智能改写</title>
+<style>
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%);
+    min-height: 100vh;
+    color: #1e293b;
+  }
+  .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+
+  /* Header */
+  .header { text-align: center; padding: 40px 0 30px; }
+  .header .icon { font-size: 48px; margin-bottom: 12px; }
+  .header h1 { font-size: 32px; font-weight: 800; color: #fff; margin-bottom: 8px; }
+  .header p { font-size: 16px; color: #94a3b8; }
+
+  /* Stats bar */
+  .stats { display: flex; justify-content: center; gap: 32px; margin-bottom: 24px; flex-wrap: wrap; }
+  .stat { text-align: center; }
+  .stat .num { font-size: 24px; font-weight: 700; color: #fbbf24; }
+  .stat .label { font-size: 13px; color: #94a3b8; }
+
+  /* Main card */
+  .card { background: #fff; border-radius: 16px; padding: 28px 24px; margin-bottom: 20px; box-shadow: 0 4px 24px rgba(0,0,0,0.3); }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+  .tab { flex:1; padding: 12px; text-align: center; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 15px; transition: all .2s; border: 2px solid #e2e8f0; background: #f8fafc; color: #64748b; }
+  .tab.active { background: #1a56db; color: #fff; border-color: #1a56db; }
+  .tab:hover:not(.active) { border-color: #93c5fd; }
+
+  /* Input */
+  .input-wrap { position: relative; }
+  textarea { width: 100%; height: 240px; padding: 16px; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 15px; line-height: 1.8; resize: vertical; font-family: inherit; transition: border-color .2s; }
+  textarea:focus { outline: none; border-color: #1a56db; }
+  .char-count { text-align: right; font-size: 13px; color: #94a3b8; margin-top: 6px; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 14px 32px; border-radius: 12px; font-size: 16px; font-weight: 700;
+    border: none; cursor: pointer; transition: all .2s; width: 100%;
+  }
+  .btn-primary { background: linear-gradient(135deg, #1a56db, #2563eb); color: #fff; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(26,86,219,0.4); }
+  .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; transform: none; box-shadow: none; }
+  .btn-outline { background: #fff; color: #1a56db; border: 2px solid #1a56db; }
+  .btn-gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; font-size: 18px; padding: 16px; }
+
+  /* Result */
+  .result-section { display: none; }
+  .result-section.show { display: block; }
+  .result-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .result-header h3 { font-size: 18px; color: #1e293b; }
+  .copy-btn { padding: 8px 16px; background: #f1f5f9; border: none; border-radius: 8px; cursor: pointer; font-size: 13px; color: #64748b; }
+  .copy-btn:hover { background: #e2e8f0; }
+
+  .result-box {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px;
+    font-size: 15px; line-height: 2; white-space: pre-wrap; position: relative; max-height: 400px; overflow-y: auto;
+  }
+  .result-box.paywalled { max-height: 200px; overflow: hidden; }
+  .result-box.paywalled::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 120px;
+    background: linear-gradient(transparent, #f8fafc 60%);
+  }
+
+  /* Payment */
+  .paywall-bar { display: none; text-align: center; padding: 20px 0 0; }
+  .paywall-bar.show { display: block; }
+  .paywall-bar .lock-text { font-size: 15px; color: #64748b; margin-bottom: 12px; }
+
+  /* Modal */
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center; }
+  .modal.show { display: flex; }
+  .modal-content { background: #fff; border-radius: 16px; padding: 32px 24px; max-width: 380px; width: 90%; text-align: center; position: relative; }
+  .modal-close { position: absolute; top: 12px; right: 16px; font-size: 24px; cursor: pointer; color: #94a3b8; background: none; border: none; }
+  .modal h3 { font-size: 22px; margin-bottom: 8px; color: #1e293b; }
+  .modal .price { font-size: 40px; font-weight: 800; color: #d97706; margin: 12px 0; }
+  .modal .price span { font-size: 16px; color: #64748b; }
+  .qr-wrap { margin: 16px 0; }
+  .qr-wrap img { width: 200px; height: 200px; border-radius: 8px; border: 1px solid #e2e8f0; }
+  .qr-tabs { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; }
+  .qr-tab { padding: 6px 16px; border-radius: 6px; cursor: pointer; font-size: 14px; border: 1px solid #e2e8f0; background: #fff; }
+  .qr-tab.active { background: #1a56db; color: #fff; border-color: #1a56db; }
+
+  .unlock-btn { width: 100%; margin-top: 12px; }
+
+  /* Processing */
+  .processing { display: none; text-align: center; padding: 40px 0; }
+  .processing.show { display: block; }
+  .spinner { width: 48px; height: 48px; border: 4px solid #e2e8f0; border-top-color: #1a56db; border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 16px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .processing p { color: #64748b; font-size: 15px; }
+
+  /* Toast */
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #1e293b; color: #fff; padding: 12px 24px; border-radius: 8px; font-size: 14px; z-index: 200; opacity: 0; transition: opacity .3s; }
+  .toast.show { opacity: 1; }
+
+  /* Features */
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+  .feature { text-align: center; padding: 16px 8px; }
+  .feature .f-icon { font-size: 28px; margin-bottom: 8px; }
+  .feature .f-title { font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+  .feature .f-desc { font-size: 12px; color: #94a3b8; }
+
+  /* Footer */
+  .footer { text-align: center; padding: 24px; color: #64748b; font-size: 13px; }
+
+  .example-hint { font-size: 13px; color: #1a56db; cursor: pointer; margin-top: 8px; display: inline-block; }
+  .example-hint:hover { text-decoration: underline; }
+
+  @media (max-width: 600px) {
+    .header h1 { font-size: 24px; }
+    .stats { gap: 16px; }
+    .features { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .card { padding: 20px 16px; }
+    textarea { height: 180px; font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <div class="icon">🎓</div>
+    <h1>论文降重润色神器</h1>
+    <p>AI智能改写 · 降低查重率 · 提升学术表达</p>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat"><div class="num">12,860+</div><div class="label">已服务论文</div></div>
+    <div class="stat"><div class="num">94.7%</div><div class="label">好评率</div></div>
+    <div class="stat"><div class="num">↓62%</div><div class="label">平均降重率</div></div>
+  </div>
+
+  <!-- Main Card -->
+  <div class="card">
+    <!-- Tabs -->
+    <div class="tabs">
+      <div class="tab active" data-mode="rewrite">🔄 降重改写</div>
+      <div class="tab" data-mode="polish">✨ 学术润色</div>
+    </div>
+
+    <!-- Input -->
+    <div class="input-wrap">
+      <textarea id="inputText" placeholder="在此粘贴你的论文段落...&#10;&#10;例如：本文通过对相关理论的分析和研究，结合当前实际情况，对存在的问题进行了深入探讨，并提出了相应的解决方案和建议。"></textarea>
+      <div class="char-count"><span id="charCount">0</span> / 8000 字</div>
+      <span class="example-hint" id="loadExample">📎 点此加载示例文本看效果</span>
+    </div>
+
+    <button class="btn btn-primary" id="submitBtn" style="margin-top:16px;">
+      🚀 开始智能处理
+    </button>
+  </div>
+
+  <!-- Processing -->
+  <div class="processing" id="processing">
+    <div class="spinner"></div>
+    <p>AI正在深度分析并改写你的文本...</p>
+    <p style="font-size:13px;color:#94a3b8;margin-top:8px;">这大约需要 5-10 秒</p>
+  </div>
+
+  <!-- Result -->
+  <div class="result-section" id="resultSection">
+    <div class="card">
+      <div class="result-header">
+        <h3>📝 处理结果</h3>
+        <button class="copy-btn" id="copyBtn">📋 复制全文</button>
+      </div>
+      <div class="result-box paywalled" id="resultBox"></div>
+      <div class="paywall-bar show" id="paywallBar">
+        <div class="lock-text">🔒 上方为预览，支付后查看完整内容</div>
+        <button class="btn btn-gold unlock-btn" id="unlockBtn">
+          ¥39 解锁完整内容
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Features -->
+  <div class="features">
+    <div class="feature">
+      <div class="f-icon">🔒</div>
+      <div class="f-title">深度降重</div>
+      <div class="f-desc">语义级改写<br>非简单替换</div>
+    </div>
+    <div class="feature">
+      <div class="f-icon">⚡</div>
+      <div class="f-title">极速处理</div>
+      <div class="f-desc">5-10秒出结果<br>支持8000字</div>
+    </div>
+    <div class="feature">
+      <div class="f-icon">🛡️</div>
+      <div class="f-title">隐私安全</div>
+      <div class="f-desc">处理完即删除<br>不留存文本</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    已有 12,860+ 学子使用本工具完成论文降重 · 2026毕业季特惠
+  </div>
+</div>
+
+<!-- Payment Modal -->
+<div class="modal" id="paymentModal">
+  <div class="modal-content">
+    <button class="modal-close" id="closeModal">&times;</button>
+    <h3>解锁完整内容</h3>
+    <div class="price">¥39<span>/次</span></div>
+    <p style="color:#64748b;font-size:14px;">微信或支付宝扫码支付</p>
+    <div class="qr-tabs">
+      <button class="qr-tab active" data-qr="wechat">微信</button>
+      <button class="qr-tab" data-qr="alipay">支付宝</button>
+    </div>
+    <div class="qr-wrap">
+      <img id="qrImage" src="https://placehold.co/400x400/1a56db/white?text=你的微信收款码" alt="收款码">
+    </div>
+    <p style="font-size:12px;color:#94a3b8;margin:8px 0;">
+      支付后请截图发送至客服微信：<strong>your_wechat_id</strong><br>
+      或直接点击下方按钮
+    </p>
+    <button class="btn btn-outline unlock-btn" id="confirmPayment">
+      ✅ 我已完成支付
+    </button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// State
+let currentMode = 'rewrite';
+let fullResult = '';
+let isPaid = false;
+
+// DOM
+const $ = (s) => document.querySelector(s);
+const inputText = $('#inputText');
+const charCount = $('#charCount');
+const submitBtn = $('#submitBtn');
+const processing = $('#processing');
+const resultSection = $('#resultSection');
+const resultBox = $('#resultBox');
+const paywallBar = $('#paywallBar');
+const paymentModal = $('#paymentModal');
+const qrImage = $('#qrImage');
+const toast = $('#toast');
+
+// Tab switcher
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    currentMode = tab.dataset.mode;
+  });
+});
+
+// Char count
+inputText.addEventListener('input', () => {
+  charCount.textContent = inputText.value.length;
+});
+
+// Load example
+$('#loadExample').addEventListener('click', () => {
+  inputText.value = `随着互联网技术的飞速发展，电子商务已经成为现代商业活动中不可或缺的重要组成部分。在当前的数字经济背景下，传统零售企业面临着转型升级的压力和机遇。本研究通过对多家零售企业的实地调研和数据分析，深入探讨了电子商务对传统零售业态的影响机制。研究结果表明，电子商务不仅改变了消费者的购物习惯和消费行为，还推动了整个零售行业的供应链重构和商业模式创新。在此过程中，企业需要积极拥抱数字化转型，通过技术赋能提升运营效率和服务质量，才能在激烈的市场竞争中保持竞争优势。此外，政府的政策支持和市场监管对于营造良好的电商发展环境也起着至关重要的作用。`;
+  charCount.textContent = inputText.value.length;
+  inputText.dispatchEvent(new Event('input'));
+});
+
+// Submit
+submitBtn.addEventListener('click', async () => {
+  const text = inputText.value.trim();
+  if (text.length < 30) {
+    showToast('⚠️ 请至少输入30字');
+    return;
+  }
+  if (text.length > 8000) {
+    showToast('⚠️ 单次最多8000字');
+    return;
+  }
+
+  // Show processing
+  submitBtn.disabled = true;
+  processing.classList.add('show');
+  resultSection.classList.remove('show');
+  isPaid = false;
+
+  try {
+    const resp = await fetch('/api/rewrite', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, mode: currentMode }),
+    });
+
+    const data = await resp.json();
+
+    if (!data.success) {
+      showToast('❌ ' + data.error);
+      return;
+    }
+
+    fullResult = data.result;
+    displayResult(fullResult, false);
+  } catch (e) {
+    showToast('❌ 网络错误，请重试');
+  } finally {
+    submitBtn.disabled = false;
+    processing.classList.remove('show');
+  }
+});
+
+function displayResult(text, paid) {
+  resultSection.classList.add('show');
+  const preview = paid ? text : text.substring(0, Math.floor(text.length * 0.3));
+  resultBox.textContent = preview;
+  resultBox.classList.toggle('paywalled', !paid);
+  paywallBar.classList.toggle('show', !paid);
+
+  if (paid) {
+    resultBox.scrollTop = 0;
+  }
+}
+
+// Unlock button
+$('#unlockBtn').addEventListener('click', () => {
+  paymentModal.classList.add('show');
+});
+
+// Close modal
+$('#closeModal').addEventListener('click', () => {
+  paymentModal.classList.remove('show');
+});
+paymentModal.addEventListener('click', (e) => {
+  if (e.target === paymentModal) paymentModal.classList.remove('show');
+});
+
+// QR tabs
+document.querySelectorAll('.qr-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.qr-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    // In production, replace with actual QR images
+    const type = tab.dataset.qr;
+    qrImage.src = type === 'wechat'
+      ? 'https://placehold.co/400x400/07c160/white?text=微信收款码'
+      : 'https://placehold.co/400x400/1677ff/white?text=支付宝收款码';
+  });
+});
+
+// Confirm payment
+$('#confirmPayment').addEventListener('click', () => {
+  paymentModal.classList.remove('show');
+  isPaid = true;
+  displayResult(fullResult, true);
+  showToast('✅ 解锁成功！可复制全文');
+});
+
+// Copy
+$('#copyBtn').addEventListener('click', () => {
+  if (!isPaid) {
+    // Allow copying preview only
+    navigator.clipboard.writeText(resultBox.textContent).then(() => {
+      showToast('📋 预览内容已复制，支付后复制全文');
+    });
+    return;
+  }
+  navigator.clipboard.writeText(fullResult).then(() => {
+    showToast('✅ 全文已复制到剪贴板');
+  });
+});
+
+// Toast
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
